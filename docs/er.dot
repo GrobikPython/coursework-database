@@ -1,0 +1,37 @@
+digraph Schema {
+  graph [rankdir=LR, bgcolor="white", nodesep=0.25, ranksep=0.55, labelloc=t,
+         label="ER-модель управляющей компании · связи от родителя к дочерней сущности"];
+  node [shape=box, style="rounded,filled", fillcolor="#e8f0fa", fontname="DejaVu Sans"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#345678"];
+  buildings [label="Дом\nid, адрес"];
+  entrances [label="Подъезд\nid, дом, номер"];
+  apartments [label="Помещение\nid, дом, подъезд, номер"];
+  owners [label="Собственник\nid, ФИО"];
+  shares [label="Доля собственности\nPK: помещение + собственник"];
+  accounts [label="Лицевой счёт\nid, помещение UNIQUE"];
+  services [label="Услуга\nid, наименование"];
+  tariffs [label="Тариф\nid, услуга, дата"];
+  meters [label="Прибор учёта\nid, помещение, услуга"];
+  readings [label="Показание\nid, прибор, дата"];
+  charges [label="Начисление\nid, счёт, услуга, период"];
+  payments [label="Платёж\nid, счёт, дата"];
+  requests [label="Заявка\nid, помещение, исполнитель"];
+  employees [label="Сотрудник\nid, ФИО"];
+  contractors [label="Подрядчик\nid, название"];
+  buildings -> entrances [label="1:N"];
+  buildings -> apartments [label="1:N"];
+  entrances -> apartments [label="1:N"];
+  apartments -> accounts [label="1:0..1"];
+  apartments -> shares [label="1:N"];
+  owners -> shares [label="1:N"];
+  services -> tariffs [label="1:N"];
+  services -> meters [label="1:N"];
+  services -> charges [label="1:N"];
+  apartments -> meters [label="1:N"];
+  meters -> readings [label="1:N"];
+  accounts -> charges [label="1:N"];
+  accounts -> payments [label="1:N"];
+  apartments -> requests [label="1:N"];
+  employees -> requests [label="0..1:N"];
+  contractors -> requests [label="0..1:N"];
+}

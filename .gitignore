@@ -1,0 +1,8 @@
+.env
+backup-ssh/
+*.dump
+__pycache__/
+.pytest_cache/
+*.pyc
+backup.sql
+postgres_data/

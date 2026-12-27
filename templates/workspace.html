@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title or 'Вход' }} · Управляющая компания</title>
+<style>
+body { margin:0; background:#f2f5fa; color:#172842; font:16px system-ui,sans-serif }
+header { background:#173453; color:white; padding:16px 5%; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap }
+header strong { font-size:1.25rem } main { max-width:1300px; margin:24px auto; padding:0 20px }
+nav,.pagination { display:flex; gap:8px; flex-wrap:wrap; margin:16px 0 }
+a,button { display:inline-block; padding:8px 12px; border:0; border-radius:6px; background:#e2ebf5; color:#173453; text-decoration:none; font:inherit; cursor:pointer }
+a[aria-current],button { background:#245d93; color:white }
+form { margin:0 } .login { max-width:370px; margin:50px auto; padding:24px }
+.login label { display:block; margin:12px 0 } input { display:block; box-sizing:border-box; width:100%; padding:8px; margin-top:4px; font:inherit }
+.login,.table-wrap { background:white; border:1px solid #d5deeb; border-radius:10px }
+.table-wrap { overflow:auto } table { width:100%; border-collapse:collapse; text-align:left }
+th,td { padding:10px 12px; border-bottom:1px solid #e8edf4 } th { background:#e5edf7 }
+tbody tr:nth-child(even) { background:#f8fafc } [role=alert] { color:#a02132 }
+</style>
+</head>
+<body>
+<header>
+<strong>Управляющая компания</strong>
+{% if user %}<span>{{ user.login }} · {{ {'admin':'Администратор','operator':'Оператор','viewer':'Просмотр'}.get(user.role, user.role) }}</span>
+<a href="/password">Сменить пароль</a>
+<form action="/logout" method="post"><button>Выйти</button></form>{% endif %}
+</header>
+<main>
+{% if user %}
+<nav aria-label="Разделы базы данных">
+<a href="/reports">Отчёты за период</a>
+{% for key, name in tables.items() %}
+<a href="/?section={{ key }}"{% if section == key %} aria-current="page"{% endif %}>{{ name }}</a>
+{% endfor %}
+<a href="/?section=debtors"{% if section == 'debtors' %} aria-current="page"{% endif %}>Реестр должников</a>
+{% if user.role == 'admin' %}<a href="/?section=users">Пользователи</a><a href="/backups">Резервные копии</a>{% endif %}
+</nav>
+<h1>{{ title }}</h1>
+{% if searchable %}
+<form action="/" method="get" class="pagination">
+<input type="hidden" name="section" value="{{ section }}">
+<label>Поиск <input style="width:auto" name="q" value="{{ q }}" maxlength="150"></label>
+<label>Сортировка <select name="sort">
+{% for col in columns %}<option value="{{ col }}" {% if col == sort %}selected{% endif %}>{{ labels.get(col,col) }}</option>{% endfor %}
+</select></label>
+<label>Порядок <select name="direction">
+<option value="asc">По возрастанию</option><option value="desc" {% if direction == 'desc' %}selected{% endif %}>По убыванию</option>
+</select></label>
+<button>Применить</button>
+</form>
+{% endif %}
+<p>Записей в разделе: {{ total }}</p>
+{% if can_edit %}<p><a href="/records/{{ section }}">Добавить запись</a></p>{% endif %}
+{% if section == 'debtors' %}<p><a href="/api/reports/debtors.csv">Скачать CSV</a> <a href="/api/reports/debtors">Открыть JSON</a></p>{% endif %}
+<div class="table-wrap">
+<table>
+<thead><tr>{% for col in columns %}<th scope="col">{{ {'login':'Логин','role':'Роль','is_blocked':'Заблокирован'}.get(col, labels.get(col, col)) }}</th>{% endfor %}{% if can_edit or can_delete %}<th scope="col">Действия</th>{% endif %}</tr></thead>
+<tbody>
+{% for row in rows %}<tr>{% for col in columns %}<td>{{ ('Да' if row[col] else 'Нет') if col == 'is_blocked' else (row[col] if row[col] is not none else '—') }}</td>{% endfor %}{% if can_edit %}<td><a href="/records/{{ section }}?key={% for key in keys %}{{ row[key] }}{% if not loop.last %},{% endif %}{% endfor %}">Редактировать</a></td>{% endif %}{% if can_delete %}<td>
+<form action="/records/{{ section }}/delete" method="post" onsubmit="return confirm('Удалить запись? Связанные данные могут быть удалены каскадно.')">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<input type="hidden" name="key" value="{% for key in keys %}{{ row[key] }}{% if not loop.last %},{% endif %}{% endfor %}">
+<button>Удалить</button></form></td>{% endif %}</tr>
+{% else %}<tr><td colspan="{{ columns|length }}">На этой странице нет записей</td></tr>{% endfor %}
+</tbody>
+</table>
+</div>
+<nav class="pagination" aria-label="Страницы">
+{% if page > 1 %}<a href="/?section={{ section }}&amp;page={{ page - 1 }}&amp;q={{ q|urlencode }}&amp;sort={{ sort|urlencode }}&amp;direction={{ direction|urlencode }}">Назад</a>{% endif %}
+<span>Страница {{ page }} из {{ pages }}</span>
+{% if page < pages %}<a href="/?section={{ section }}&amp;page={{ page + 1 }}&amp;q={{ q|urlencode }}&amp;sort={{ sort|urlencode }}&amp;direction={{ direction|urlencode }}">Далее</a>{% endif %}
+</nav>
+{% else %}
+<form class="login" action="/login" method="post">
+<h1>Вход в систему</h1>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<label>Логин<input name="login" autocomplete="username" required></label>
+<label>Пароль<input name="password" type="password" autocomplete="current-password" required></label>
+<button>Войти</button>
+</form>
+{% endif %}
+</main>
+</body>
+</html>

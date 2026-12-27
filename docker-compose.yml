@@ -1,0 +1,68 @@
+name: uk_manager
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: uk_manager
+      POSTGRES_USER: uk_user
+      POSTGRES_PASSWORD: uk_password
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uk_user -d uk_manager"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://uk_app:${APP_DB_PASSWORD:-uk_local_app}@db:5432/uk_manager
+      SECRET_KEY: ${SECRET_KEY:-uk-local-demo-session}
+    volumes:
+      - backups:/backups
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+    depends_on:
+      provision:
+        condition: service_completed_successfully
+  provision:
+    build: .
+    command: ["python", "-m", "db.provision"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://uk_user:uk_password@db:5432/uk_manager
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-uk_local_app}
+    depends_on:
+      db:
+        condition: service_healthy
+  backup:
+    build:
+      context: .
+      dockerfile: db/Backup.Dockerfile
+    environment:
+      PGHOST: db
+      PGDATABASE: uk_manager
+      PGUSER: uk_user
+      PGPASSWORD: uk_password
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_REMOTE: ${BACKUP_REMOTE:-}
+    volumes:
+      - backups:/backups
+      - ./backup-ssh:/root/.ssh:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "test -s /backups/status.log"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+volumes:
+  postgres_data:
+  backups:

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Резервные копии</title></head>
+<body><main>
+<a href="/">К таблицам</a>
+<h1>Резервное копирование</h1>
+<form action="/backups" method="post">
+<input type="hidden" name="csrf" value="{{ csrf }}"><button>Создать копию</button>
+</form>
+{% if pending %}<p>Запрос принят. Обновите страницу через несколько секунд.</p>{% endif %}
+<h2>Последние операции</h2>
+<ul>{% for entry in entries %}<li>{{ entry }}</li>{% else %}<li>Журнал пока пуст</li>{% endfor %}</ul>
+</main></body></html>

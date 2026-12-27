@@ -1,0 +1,19 @@
+name: Tests
+on: [push, pull_request]
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: docker compose up -d --build
+      - run: |
+          curl --retry 20 --retry-connrefused --retry-delay 2 --fail http://localhost:8000/health
+          docker compose exec -T app python -m db.seed
+          UK_TEST_URL=http://localhost:8000 python -m pytest -q
+          sh db/verify_restore.sh
+      - if: failure()
+        run: docker compose logs
